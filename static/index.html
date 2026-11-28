@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Street Workout" />
+  <title>Street Workout</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/icon.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
+</head>
+<body>
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" style="display:none;">
+    <div class="auth-wrap">
+      <div class="top-header">
+        <div class="app-brand">Street Workout</div>
+        <div class="lang-bar">
+          <button type="button" class="lang-btn lang-btn-en" onclick="setLang('en')">EN</button>
+          <button type="button" class="lang-btn lang-btn-pl" onclick="setLang('pl')">PL</button>
+          <button type="button" class="lang-btn lang-btn-uk" onclick="setLang('uk')">UA</button>
+          <button type="button" class="lang-btn lang-btn-ru" onclick="setLang('ru')">RU</button>
+        </div>
+      </div>
+      <div class="auth-sub" data-i18n="auth_subtitle"></div>
+
+      <div class="auth-switch">
+        <button type="button" id="authTabLogin" class="tab-btn active" onclick="setAuthMode('login')" data-i18n="auth_tab_login"></button>
+        <button type="button" id="authTabRegister" class="tab-btn" onclick="setAuthMode('register')" data-i18n="auth_tab_register"></button>
+      </div>
+
+      <form onsubmit="submitAuth(event)">
+        <input id="authEmail" type="email" required data-i18n-ph="ph_email" />
+        <input id="authPassword" type="password" required minlength="6" data-i18n-ph="ph_password" />
+        <div id="authErrMsg" class="msg" style="color:#fca5a5;"></div>
+        <button type="submit" id="authSubmitBtn"></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP SCREEN -->
+  <div id="appScreen" style="display:none;">
+    <div class="top-header">
+      <div class="brand-wrap">
+        <div class="app-brand">Street Workout</div>
+        <button type="button" id="tierPillBtn" class="tier-pill free" onclick="openAccountModal()">FREE</button>
+      </div>
+      <div class="lang-bar">
+        <button type="button" class="lang-btn lang-btn-en" onclick="setLang('en')">EN</button>
+        <button type="button" class="lang-btn lang-btn-pl" onclick="setLang('pl')">PL</button>
+        <button type="button" class="lang-btn lang-btn-uk" onclick="setLang('uk')">UA</button>
+        <button type="button" class="lang-btn lang-btn-ru" onclick="setLang('ru')">RU</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" id="tabBtn_workout" class="tab-btn active" onclick="switchTab('workout')" data-i18n="tab_workout"></button>
+      <button type="button" id="tabBtn_plans" class="tab-btn" onclick="switchTab('plans')" data-i18n="tab_plans"></button>
+      <button type="button" id="tabBtn_history" class="tab-btn" onclick="switchTab('history')" data-i18n="tab_history"></button>
+      <button type="button" id="tabBtn_spots" class="tab-btn" onclick="switchTab('spots')" data-i18n="tab_spots"></button>
+    </div>
+    <div id="msg" class="msg"></div>
+
+    <!-- TAB 1: WORKOUT -->
+    <div id="tab_workout" class="tab-pane active">
+      <select id="planSelect" onchange="resetGuidedState(); onSelectionChanged();"></select>
+
+      <!-- GUIDED STEP-BY-STEP PLAYER (SET -> AUTO PAUSE -> NEXT) -->
+      <div id="guidedPlayerBox" class="player-card" style="display:none;"></div>
+
+      <!-- HIERARCHICAL WORKOUT TREE (EXERCISES -> LOGGED SETS) -->
+      <div id="workoutTreeBox"></div>
+
+      <!-- QUICK TEMPLATES WHEN NO ACTIVE PROGRAM -->
+      <div id="quickStartTemplatesBox" style="display:none;">
+        <h3 data-i18n="tpl_section_title"></h3>
+        <div id="templatesListQuick"></div>
+      </div>
+
+      <div class="timer-box" style="margin-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <b data-i18n="timer_title"></b>
+          <small id="timerModeLabel" style="color:#94a3b8;"></small>
+        </div>
+        <div id="timerDisplay" class="timer-display">01:30</div>
+        <div class="row3">
+          <button type="button" class="btn-sec" onclick="startRest(60)" data-i18n="sec_60"></button>
+          <button type="button" class="btn-sec" onclick="startRest(90)" data-i18n="sec_90"></button>
+          <button type="button" class="btn-sec" onclick="startRest(120)" data-i18n="sec_120"></button>
+        </div>
+        <div class="row3">
+          <button type="button" class="btn-ok" onclick="toggleStopwatch()" id="swBtn"></button>
+          <button type="button" class="btn-sec" onclick="useStopwatchAsDuration()" data-i18n="to_duration"></button>
+          <button type="button" class="btn-del" style="width:100%; padding:10px; font-size:16px;" onclick="stopAllTimers()" data-i18n="stop"></button>
+        </div>
+        <label class="chk-row">
+          <input type="checkbox" id="autoRestChk" checked />
+          <span data-i18n="auto_rest"></span>
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+        <h3 id="logFormHeader" style="margin:0;" data-i18n="log_set_header"></h3>
+        <button type="button" class="btn-tech" onclick="toggleManualTech()" data-i18n="btn_technique"></button>
+      </div>
+      <select id="exerciseSelect" onchange="onSelectionChanged()"></select>
+      <div id="manualTechBox" style="display:none;"></div>
+      <div id="exerciseStatsBox" class="pr-box"></div>
+      <div id="exerciseChartBox" class="chart-card" style="display:none;"></div>
+      <div class="row2">
+        <input id="setNumber" type="number" value="1" data-i18n-ph="ph_set" />
+        <input id="reps" type="number" data-i18n-ph="ph_reps" />
+      </div>
+      <div class="row2">
+        <input id="weightKg" type="number" step="0.5" data-i18n-ph="ph_weight" />
+        <input id="durationSec" type="number" data-i18n-ph="ph_duration" />
+      </div>
+      <input id="logNotes" data-i18n-ph="ph_note_opt" />
+      <div class="row2">
+        <button type="button" class="btn-sec" onclick="repeatLastLog()" data-i18n="repeat_last"></button>
+        <button type="button" onclick="addLog()" data-i18n="save_set"></button>
+      </div>
+
+      <h3 data-i18n="current_workout_sets"></h3>
+      <div id="activePlanSummary" class="card summary"></div>
+      <div id="activePlanLogs"></div>
+    </div>
+
+    <!-- TAB 2: PLANS & EXERCISES -->
+    <div id="tab_plans" class="tab-pane">
+      <h3><span data-i18n="workouts_header"></span> <span id="plansLimitHint" class="limit-hint"></span></h3>
+      <input id="title" data-i18n-ph="ph_workout_title" />
+      <select id="planSpotSelect"></select>
+      <button onclick="addPlan()" data-i18n="add_workout"></button>
+      <div id="plans"></div>
+
+      <!-- VISUAL BODY MUSCLE BUILDER -->
+      <div class="body-builder-card" style="margin-top:16px;">
+        <b style="font-size:16px;" data-i18n="body_builder_title"></b>
+        <div class="map-hint" data-i18n="body_builder_hint"></div>
+
+        <div class="row2">
+          <button type="button" id="bodyViewFrontBtn" class="tab-btn active" onclick="setBodyView('front')" data-i18n="body_view_front"></button>
+          <button type="button" id="bodyViewBackBtn" class="tab-btn" onclick="setBodyView('back')" data-i18n="body_view_back"></button>
+        </div>
+
+        <div id="bodySvgStage" class="body-stage"></div>
+        <div id="muscleChipsGrid" class="eq-grid"></div>
+
+        <select id="muscleLevelSelect" onchange="onMuscleLevelChanged()">
+          <option value="beginner" data-i18n="lvl_beginner"></option>
+          <option value="intermediate" data-i18n="lvl_intermediate"></option>
+          <option value="advanced" data-i18n="lvl_advanced"></option>
+        </select>
+        <button type="button" class="btn-ok" onclick="generateMuscleWorkout()" data-i18n="btn_generate_workout"></button>
+      </div>
+
+      <h3 data-i18n="tpl_section_title"></h3>
+      <div id="templatesListPlans"></div>
+
+      <h3><span data-i18n="exercises_header"></span> <span id="exercisesLimitHint" class="limit-hint"></span></h3>
+      <input id="exName" data-i18n-ph="ph_ex_name" />
+      <div class="row2">
+        <input id="exCategory" data-i18n-ph="ph_ex_cat" />
+        <input id="exNotes" data-i18n-ph="ph_ex_note" />
+      </div>
+      <button onclick="addExercise()" data-i18n="add_exercise"></button>
+      <div id="exercisesList"></div>
+    </div>
+
+    <!-- TAB 3: HISTORY -->
+    <div id="tab_history" class="tab-pane">
+      <h3 data-i18n="history_header"></h3>
+      <div class="row2">
+        <select id="filterPlanSelect" onchange="loadLogs()"></select>
+        <select id="sortLogsSelect" onchange="loadLogs()">
+          <option value="newest" data-i18n="sort_newest"></option>
+          <option value="oldest" data-i18n="sort_oldest"></option>
+          <option value="set_asc" data-i18n="sort_set"></option>
+          <option value="weight_desc" data-i18n="sort_weight"></option>
+          <option value="reps_desc" data-i18n="sort_reps"></option>
+        </select>
+      </div>
+      <button type="button" id="exportCsvBtn" class="btn-ok" onclick="exportCsv()" data-i18n="export_csv"></button>
+      <div id="logsSummary" class="card summary"></div>
+      <div id="logs"></div>
+    </div>
+
+    <!-- TAB 4: WORKOUT SPOTS MAP -->
+    <div id="tab_spots" class="tab-pane">
+      <h3 data-i18n="spots_header"></h3>
+      <div id="spotsMap"></div>
+      <div class="map-hint" data-i18n="spots_map_hint"></div>
+
+      <button type="button" class="btn-sec" onclick="fillMyGps()" data-i18n="btn_my_gps"></button>
+      <input id="spotTitle" data-i18n-ph="ph_spot_title" />
+      <div class="row2">
+        <input id="spotLat" type="number" step="any" data-i18n-ph="ph_lat" />
+        <input id="spotLng" type="number" step="any" data-i18n-ph="ph_lng" />
+      </div>
+      <small style="color:#94a3b8;" data-i18n="spot_eq_label"></small>
+      <div id="spotEqChips" class="eq-grid"></div>
+      <input id="spotNotes" data-i18n-ph="ph_spot_notes" />
+      <button type="button" onclick="addSpot()" data-i18n="btn_add_spot"></button>
+
+      <h3 data-i18n="spots_list_header"></h3>
+      <select id="spotFilterEq" onchange="onSpotFilterChanged()"></select>
+      <div id="spotsList"></div>
+    </div>
+  </div>
+
+  <!-- ACCOUNT & SUBSCRIPTION MODAL -->
+  <div id="accountModal" class="modal-backdrop" onclick="if(event.target===this)closeAccountModal()">
+    <div class="modal-card">
+      <div class="card-top">
+        <div>
+          <b style="font-size:16px;" data-i18n="account_title"></b><br>
+          <small id="accountEmail" style="color:#94a3b8;"></small>
+        </div>
+        <span id="modalTierBadge" class="tier-pill free">FREE</span>
+      </div>
+
+      <ul class="tier-list">
+        <li data-i18n="pro_feat_1"></li>
+        <li data-i18n="pro_feat_2"></li>
+        <li data-i18n="pro_feat_3"></li>
+        <li data-i18n="pro_feat_4"></li>
+      </ul>
+
+      <button type="button" id="tierToggleBtn" class="btn-pro" onclick="toggleUserTier()"></button>
+      <div class="row2" style="margin-top:6px;">
+        <button type="button" class="btn-del" style="width:100%; padding:10px; font-size:14px;" onclick="logout()" data-i18n="btn_logout"></button>
+        <button type="button" class="btn-sec" style="padding:10px; font-size:14px;" onclick="closeAccountModal()" data-i18n="btn_close"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/i18n.js?v=10"></script>
+  <script src="/static/app.js?v=10"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
