@@ -1,3 +1,4 @@
+import threading
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -10,7 +11,7 @@ app = FastAPI(title="Street Workout API")
 
 @app.on_event("startup")
 def on_startup():
-    init_db()
+    threading.Thread(target=init_db, daemon=True).start()
 
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
