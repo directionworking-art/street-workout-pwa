@@ -1,4 +1,3 @@
-import os
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -37,9 +36,20 @@ def favicon():
 
 @app.get("/.well-known/assetlinks.json", include_in_schema=False)
 def assetlinks():
-    if os.path.exists("static/.well-known/assetlinks.json"):
-        return FileResponse("static/.well-known/assetlinks.json", media_type="application/json")
-    return JSONResponse([])
+    return JSONResponse(
+        content=[
+            {
+                "relation": ["delegate_permission/common.handle_all_urls"],
+                "target": {
+                    "namespace": "android_app",
+                    "package_name": "com.onrender.street_workout_pwa.twa",
+                    "sha256_cert_fingerprints": [
+                        "B7:D6:D0:BA:F2:34:A4:F0:D9:BE:13:98:75:B0:C8:02:CC:C1:D4:9E:ED:3F:0F:B7:CD:04:1B:8C:B2:3B:E6:F6"
+                    ],
+                },
+            }
+        ]
+    )
 
 
 @app.get("/privacy", include_in_schema=False)
